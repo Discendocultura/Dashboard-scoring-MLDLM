@@ -1,4 +1,4 @@
-// Servidor local que imita a Cloudflare Pages: /api/* y /directo → lib/router.js, estáticos de public/.
+// Servidor local que imita a Cloudflare Pages: /api/*, /directo y /encuesta → lib/router.js, estáticos de public/.
 //   npm run dev:mock   → con datos falsos (contraseñas admin / setter)
 //   npm run dev        → contra GHL real (lee las variables de .env)
 import { createServer } from 'node:http';
@@ -37,7 +37,7 @@ createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'application/json' }).end('{"ok":true}');
       return;
     }
-    if (path === '/directo' || path.startsWith('/api/') || path.startsWith('/.well-known/')) {
+    if (path === '/directo' || path === '/encuesta' || path.startsWith('/api/') || path.startsWith('/.well-known/')) {
       const chunks = [];
       for await (const c of req) chunks.push(c);
       const request = new Request(url, {

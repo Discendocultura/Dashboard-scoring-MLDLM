@@ -98,6 +98,7 @@ import { conEmailDiario } from './email-diario.js';
 import { montarEmailDiario } from './email-diario-panel.js';
 import { montarMontaje } from './montaje-panel.js';
 import { montarFabrica } from './fabrica-panel.js';
+import { montarEncuestaForm } from './encuesta-panel.js';
 import { promptTareaCowork, FRECUENCIA_COWORK } from './montaje.js';
 
 // AlquimIA sin emojis en la interfaz: iconos de línea en su lugar (los mensajes a las leads conservan los suyos).
@@ -566,7 +567,7 @@ const tieneDatos = () => tiene(PERMISOS_DATOS);
 // Cada embudo tiene sus pestañas (Llamadas y Tareas están en los dos). Las de la VSL usan los permisos equivalentes.
 // En qué embudos sale cada vista: 'lanz' (por defecto), 'vsl', 'meteorico', 'ambos' (lanzamientos y VSL) o 'todos'.
 const VIEW_EMBUDO = { mensajes: 'ambos', vmetricas: 'vsl', vleads: 'vsl', vanuncios: 'vsl', llamadas: 'llam', xofertas: 'cruzadas', xhoy: 'cruzadas', tareas: 'siempre', calendario: 'siempre', comparar: 'ambos', rendimiento: 'ambos', meteoricos: 'meteorico', moferta: 'meteorico', dmetricas: 'directa', dclientes: 'directa', danuncios: 'directa', dhoy: 'directa', dpipeline: 'directa', utms: 'anunciosu', xalumnos: 'cruzadas', publicidad: 'todos', grupowa: 'lanzmeteo', paginas: 'todos', anuncios: 'todos', automatizaciones: 'todos' };
-const VIEW_PERMISO = { avatarc: 'avatar', vmetricas: 'metricas', vleads: 'leads', vanuncios: 'avatar', meteoricos: 'metricas', moferta: 'metricas', dmetricas: 'metricas', dclientes: 'leads', danuncios: 'metricas', dhoy: 'hoy', dpipeline: ['llamadas', 'leads'], utms: 'avatar', xalumnos: 'leads', xofertas: 'leads', xhoy: 'hoy', publicidad: 'metricas', grupowa: 'carrito', paginas: 'config', anuncios: 'config', emailsia: 'config', imagenes: 'config', automatizaciones: 'config', montaje: 'config', claude: 'metricas' };
+const VIEW_PERMISO = { avatarc: 'avatar', vmetricas: 'metricas', vleads: 'leads', vanuncios: 'avatar', meteoricos: 'metricas', moferta: 'metricas', dmetricas: 'metricas', dclientes: 'leads', danuncios: 'metricas', dhoy: 'hoy', dpipeline: ['llamadas', 'leads'], utms: 'avatar', xalumnos: 'leads', xofertas: 'leads', xhoy: 'hoy', publicidad: 'metricas', grupowa: 'carrito', paginas: 'config', anuncios: 'config', emailsia: 'config', imagenes: 'config', automatizaciones: 'config', montaje: 'config', encuestaf: 'config', claude: 'metricas' };
 // 'siempre': también en ventas cruzadas (Tareas y Calendario).
 const tiposVista = (v) => ({ ambos: ['lanz', 'vsl'], todos: ['lanz', 'vsl', 'meteorico', 'directa'], siempre: ['lanz', 'vsl', 'meteorico', 'directa', 'cruzadas'], llam: ['lanz', 'vsl', 'cruzadas', 'directa'], lanzmeteo: ['lanz', 'meteorico'], anunciosu: ['lanz', 'vsl', 'directa'] }[VIEW_EMBUDO[v]] || [VIEW_EMBUDO[v] || 'lanz']);
 // Embudos del cliente (menú lateral): { id, tipo: 'lanzamientos' | 'vsl', nombre }. state.embudo = id del activo.
@@ -595,6 +596,8 @@ const vistasPermitidas = () => VIEWS.filter((v) => (v === 'labia' ? tipoActual()
   && (!pestanasEmbudo() || pestanasEmbudo().includes(v) || v === 'calendario' || v === 'publicidad'
     // «Montaje» (Crear) es nuevo: en todos los embudos de lanzamientos.
     || v === 'montaje'
+    // «Encuesta» (Crear) es nueva: en todos los embudos de lanzamientos.
+    || v === 'encuestaf'
     // Venta directa → Comercial (Setting hoy y Llamadas) es nuevo: lo ven los que tenían Compradoras.
     || ((v === 'dhoy' || v === 'llamadas') && tipoActual() === 'directa' && pestanasEmbudo().includes('dclientes'))
     // «Pipeline» sale solo si el embudo está ligado a un pipeline de GHL (abajo), también con pestañas elegidas antes.
@@ -1141,7 +1144,7 @@ const CLAVES_VISTA = {
   leads: 'registrados personas contactos lista ficha', metricas: 'ventas facturacion roas cpl resultados como va numeros', vmetricas: 'ventas facturacion roas resultados como va numeros',
   vleads: 'registrados personas contactos lista', dmetricas: 'ventas facturacion roas ticket', dclientes: 'compradores clientes ventas', publicidad: 'anuncios meta facebook instagram campanas cpm ctr cpl',
   anuncios: 'anuncios guiones copys creatividades meta', avatar: 'anuncios ganadores mejores', paginas: 'pagina paginas landing web venta', emailsia: 'emails correos email secuencia',
-  imagenes: 'imagenes creatividades diseno banners', grupowa: 'grupo whatsapp sendflow mensajes', automatizaciones: 'automatizaciones workflows ghl', tareas: 'tareas pendientes equipo hacer',
+  imagenes: 'imagenes creatividades diseno banners', encuestaf: 'encuesta formulario preguntas avatar respuestas', grupowa: 'grupo whatsapp sendflow mensajes', automatizaciones: 'automatizaciones workflows ghl', tareas: 'tareas pendientes equipo hacer',
   calendario: 'fechas calendario hitos', carrito: 'carrito dias apertura cierre', objetivos: 'planificador objetivos prevision inversion', comparar: 'comparar lanzamientos anteriores',
   avatarc: 'avatar comprador quien compra perfil', rendimiento: 'rendimiento equipo setters closers', claude: 'analizar claude ia', xalumnos: 'alumnos ventas cruzadas productos',
   xofertas: 'ofertas alumnos', xhoy: 'llamar alumnos pipeline', meteoricos: 'meteorico oferta flash', moferta: 'oferta meteorico', labia: 'labia setter ia whatsapp',
@@ -5752,7 +5755,7 @@ function renderCompareTable(results) {
 }
 
 // ---------- Vistas ----------
-const VIEWS = ['hoy', 'llamadas', 'endirecto', 'mensajes', 'labia', 'leads', 'metricas', 'objetivos', 'avatar', 'avatarc', 'comparar', 'tareas', 'calendario', 'carrito', 'vmetricas', 'vleads', 'vanuncios', 'rendimiento', 'meteoricos', 'moferta', 'dmetricas', 'dclientes', 'danuncios', 'publicidad', 'grupowa', 'paginas', 'anuncios', 'emailsia', 'imagenes', 'claude', 'automatizaciones', 'montaje', 'xalumnos', 'xofertas', 'xhoy', 'utms', 'dhoy', 'dpipeline'];
+const VIEWS = ['hoy', 'llamadas', 'endirecto', 'mensajes', 'labia', 'leads', 'metricas', 'objetivos', 'avatar', 'avatarc', 'comparar', 'tareas', 'calendario', 'carrito', 'vmetricas', 'vleads', 'vanuncios', 'rendimiento', 'meteoricos', 'moferta', 'dmetricas', 'dclientes', 'danuncios', 'publicidad', 'grupowa', 'paginas', 'anuncios', 'emailsia', 'imagenes', 'claude', 'automatizaciones', 'montaje', 'encuestaf', 'xalumnos', 'xofertas', 'xhoy', 'utms', 'dhoy', 'dpipeline'];
 // Iconos de las pestañas y de las cabeceras de sección (data-icon en el HTML).
 // Pestañas que agrupan varias vistas en subpestañas:
 // «Comercial» (Setting hoy y Llamadas), «Análisis» (Objetivos, Avatar y anuncios / Anuncios ganadores y
@@ -5781,6 +5784,7 @@ const AYUDA_VISTA = {
   automatizaciones: ['⚙️ Automatizaciones', 'Los workflows de GHL del embudo. Si hay que crearlos de cero, cada uno trae su prompt para que Claude lo monte en GHL (en la carpeta del lanzamiento); marca su estado y pega su enlace al terminar.'],
   imagenes: ['🖼️ Imágenes', 'Las imágenes de cada momento del lanzamiento (grabación, plazas abiertas, bonus que terminan y cierre) con su texto exacto. Cada una tiene su prompt completo, con su mockup y el estilo de la marca: copias, pegas en tu IA de imágenes y listo.'],
   emailsia: ['✉️ Emails', 'La secuencia de emails del lanzamiento con IA: el calendario de envíos sale de las fechas reales; copia el prompt (con la ficha de marca, la narrativa y los asuntos que mejor funcionaron), pégalo en Claude y programa los emails en GHL.'],
+  encuestaf: ['📋 Encuesta', 'La encuesta del lanzamiento con un formulario propio de AlquimIA, con los colores de tu marca (en vez del formulario de GHL): las respuestas van a los mismos campos de GHL y se pone la etiqueta de encuesta.'],
   grupowa: ['💬 Grupo de WhatsApp', 'Los mensajes del grupo de este lanzamiento: copia el prompt, pégalo en Claude (con tu skill de copy), pega aquí su respuesta, sube los archivos, revisa y programa en SendFlow con un botón.'],
   carrito: ['🛒 Carrito', 'Cada día del carrito: lo que pasa ese día (se calcula solo con las fechas, la oferta y la barra), los emails y WhatsApps previstos y la estrategia.'],
   tareas: ['✅ Tareas', 'Las tareas del equipo para este lanzamiento, con responsable y fecha. «Cargar tareas habituales» crea la lista de siempre con las fechas ya calculadas.'],
@@ -5830,12 +5834,12 @@ const GRUPOS = {
   comercial: ['hoy', 'dhoy', 'xhoy', 'llamadas', 'dpipeline', 'mensajes', 'labia'],
   metricasg: ['metricas', 'endirecto'],
   anunciosg: ['publicidad', 'avatar', 'vanuncios', 'danuncios', 'utms'],
-  crear: ['montaje', 'paginas', 'emailsia', 'imagenes', 'anuncios', 'grupowa', 'automatizaciones'],
+  crear: ['montaje', 'paginas', 'encuestaf', 'emailsia', 'imagenes', 'anuncios', 'grupowa', 'automatizaciones'],
   planificacion: ['objetivos', 'calendario', 'tareas', 'carrito'],
   analisis: ['avatarc', 'comparar', 'rendimiento', 'claude'],
 };
 const grupoDe = (view) => Object.keys(GRUPOS).find((g) => GRUPOS[g].includes(view)) || null;
-const VIEW_ICONS = { dpipeline: 'layout', mensajes: 'whatsapp', metricasg: 'trend', labia: 'whatsapp', anunciosg: 'megaphone', crear: 'layout', avatarc: 'survey', endirecto: 'live', meteoricos: 'zap', moferta: 'gift', comercial: 'phone', analisis: 'compare', planificacion: 'calendar', hoy: 'sun2', llamadas: 'phone', leads: 'users', metricas: 'trend', objetivos: 'target', avatar: 'crown', comparar: 'compare', tareas: 'list', calendario: 'calendar', vmetricas: 'trend', vleads: 'users', vanuncios: 'crown', rendimiento: 'users', carrito: 'cart', grupowa: 'whatsapp', paginas: 'layout', anuncios: 'megaphone', emailsia: 'mail', imagenes: 'image', claude: 'claude', automatizaciones: 'gear', montaje: 'rocket', dmetricas: 'trend', dclientes: 'cart', danuncios: 'crown', dhoy: 'sun2', utms: 'target', publicidad: 'megaphone', xalumnos: 'users', xofertas: 'gift', xhoy: 'target' };
+const VIEW_ICONS = { dpipeline: 'layout', mensajes: 'whatsapp', metricasg: 'trend', labia: 'whatsapp', anunciosg: 'megaphone', crear: 'layout', avatarc: 'survey', endirecto: 'live', meteoricos: 'zap', moferta: 'gift', comercial: 'phone', analisis: 'compare', planificacion: 'calendar', hoy: 'sun2', llamadas: 'phone', leads: 'users', metricas: 'trend', objetivos: 'target', avatar: 'crown', comparar: 'compare', tareas: 'list', calendario: 'calendar', vmetricas: 'trend', vleads: 'users', vanuncios: 'crown', rendimiento: 'users', carrito: 'cart', grupowa: 'whatsapp', paginas: 'layout', anuncios: 'megaphone', emailsia: 'mail', imagenes: 'image', claude: 'claude', automatizaciones: 'gear', montaje: 'rocket', encuestaf: 'survey', dmetricas: 'trend', dclientes: 'cart', danuncios: 'crown', dhoy: 'sun2', utms: 'target', publicidad: 'megaphone', xalumnos: 'users', xofertas: 'gift', xhoy: 'target' };
 $$('.view-tab, .subview-tab[data-view]:not(.subview-labia)').forEach((t) => t.insertAdjacentHTML('afterbegin', icon(VIEW_ICONS[t.dataset.view || t.dataset.viewGrupo])));
 // Cada pestaña y subpestaña explica qué hay dentro al pasar el ratón (la misma descripción que al crear el embudo).
 {
@@ -6047,6 +6051,7 @@ function showView(view) {
   if (view === 'claude' && state.config) renderClaude();
   if (view === 'automatizaciones' && state.config) renderAutomatizaciones();
   if (view === 'montaje' && state.config) montaje.abrir(state.launchCode);
+  if (view === 'encuestaf' && state.config) encuestaForm.abrir($('#encuestaf-body'));
   if (view === 'publicidad' && state.config) cargarPublicidad();
   // Planificador: al abrirla se cargan solos los lanzamientos anteriores que falten.
   if (view === 'objetivos' && state.config?.launches?.[state.launchCode] && !enVsl() && !enMeteo() && state.leads) renderObjetivos(currentMetrics());
@@ -18473,6 +18478,9 @@ $('#ms-cerrar').addEventListener('click', () => $('#membresia-dialog').close());
 // 📬 Email diario (página completa): ver email-diario-panel.js.
 const emailDiario = montarEmailDiario({ api, esc, ls, cliente: () => state.cliente });
 // 🚀 Montaje con IA (Crear → Montaje): el lanzamiento fase a fase.
+// Crear → 📋 Encuesta: el formulario propio del lanzamiento abierto.
+const encuestaForm = montarEncuestaForm({ api, esc, notice, puedeConfig, irALeadsEncuesta: () => showView('leads'),
+  ctx: () => ({ code: state.launchCode, nombre: state.config?.launches?.[state.launchCode]?.name || state.launchCode, cliente: esPrincipal() ? '' : state.cliente }) });
 const fabrica = montarFabrica({ api, esc, notice, ls, puedeConfig, ctx: () => {
   const c = contextoPaginas();
   return { embudo: state.embudo, embudoNombre: c.nombre || '', code: pbCodigo(), cliente: state.cliente, clienteNombre: clienteNombre(),
