@@ -10761,3 +10761,38 @@ body.en-historico #negocio { display: none !important; }
   .vp-pierde { margin-top: 0; }
   .vp-graf { height: 120px; }
 }
+
+/* ===== Visitas · 🔥 Mapa de calor ===== */
+.mc { display: grid; gap: 14px; }
+.mc-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.mc-pag { display: grid; gap: 4px; font-size: .76rem; font-weight: 600; color: var(--text-2); flex: 1 1 260px; min-width: 0; }
+.mc-pag select { width: 100%; }
+.mc-seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.mc-seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 9px; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.mc-seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.mc-cuerpo { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: start; }
+.mc-datos { position: sticky; top: 76px; display: grid; gap: 8px; }
+.mc-datos > div { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); display: grid; gap: 1px; }
+.mc-datos small { font-size: .72rem; color: var(--muted); }
+.mc-datos b { font-size: 1.25rem; }
+.mc-datos span { font-size: .72rem; color: var(--muted); }
+.mc-marco { justify-self: center; max-width: 100%; border-radius: 18px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 20px 50px -24px rgb(10 30 50 / .45); background: #fff; }
+.mc-marco.m { border: 9px solid #111827; border-radius: 34px; }
+.mc-escena { position: relative; overflow: hidden; }
+.mc-escena iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: #fff; }
+.mc-calor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mc-bandas { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(20, 1fr); pointer-events: none; }
+.mc-bandas i { display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; border-bottom: 1px dashed rgb(255 255 255 / .35); }
+.mc-bandas em { font-style: normal; font-size: .72rem; font-weight: 800; color: #fff; background: rgb(0 0 0 / .55); padding: 1px 7px; border-radius: 999px; }
+.mc-linea { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #111827; pointer-events: none; }
+.mc-linea b { position: absolute; left: 10px; top: -13px; font-size: .74rem; background: #111827; color: #fff; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.mc-cargando { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); background: rgb(17 24 39 / .85); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: .82rem; }
+@media (max-width: 860px) {
+  .mc-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .mc-datos { position: static; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .mc-datos > div { padding: 8px 9px; }
+  .mc-datos b { font-size: 1.05rem; }
+  .mc-datos span { display: none; }
+  .mc-datos .btn { grid-column: 1 / -1; justify-self: start; }
+  .mc-datos p { display: none; }
+}

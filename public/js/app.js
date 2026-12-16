@@ -18490,7 +18490,12 @@ const visitasPanel = montarVisitas({ api, esc, notice, ls, ctx: () => {
   const l = t === 'lanz' ? state.config?.launches?.[state.launchCode] : null;
   return { clave: `${state.cliente}|${state.embudo}|${pbCodigo()}`, tipo: t, nombre: c.nombre || embudoInfo()?.nombre || '', urls: c.urls || {},
     lanzamiento: l?.inicioCaptacion ? { desde: l.inicioCaptacion, hasta: String(l.cierreCarrito || '').slice(0, 10) } : null,
-    snippet: `<script src="${location.origin}/tracker.js${cParam()}" defer></script>` };
+    snippet: `<script src="${location.origin}/tracker.js${cParam()}" defer></script>`,
+    // Para el mapa de calor: quién compró (si los leads de este embudo están cargados).
+    compradores: () => {
+      const L = enVsl() ? state.vsl?.leads : t === 'lanz' && state.leadsDe === state.launchCode ? state.leads : null;
+      return L?.length ? new Set(L.filter((x) => x.s?.compra).map((x) => x.id)) : null;
+    } };
 } });
 // Crear → 📋 Encuesta: el formulario propio del lanzamiento abierto.
 const encuestaForm = montarEncuestaForm({ api, esc, notice, puedeConfig, irALeadsEncuesta: () => showView('leads'),

@@ -54,3 +54,20 @@ export function rangoDe(preset, { hoy, lanzamiento = null } = {}) {
   const n = { '7d': 7, '30d': 30, '90d': 90 }[preset] || 30;
   return { desde: dia(n - 1), hasta: hoy };
 }
+
+// ---------- Mapa de calor ----------
+// Junta las visitas de una página (de visitasMapa) para pintarla. `compradores` (Set de ids de GHL) y `quien`
+// ('todos' | 'compran' | 'no') separan a quien compró. → { n, alto (mediana, px), clics: [[x 0–1, y 0–1]], llegan: % que
+// llega a cada tramo del 5 % (20), atencion: segundos de media a la vista de cada tramo (20), medio: % medio que bajan }.
+export function agregarMapa(visitas = [], { compradores = null, quien = 'todos' } = {}) {
+  const vs = visitas.filter((v) => (quien === 'todos' || !compradores ? true : quien === 'compran' ? compradores.has(v.c) : !compradores.has(v.c)));
+  const n = vs.length;
+  const altos = vs.map((v) => v.h).filter((h) => h > 0).sort((a, b) => a - b);
+  const alto = altos.length ? altos[Math.floor(altos.length / 2)] : 0;
+  const clics = [];
+  for (const v of vs) for (const [x, y] of v.k || []) if (v.h) clics.push([x / 1000, Math.min(1, y / v.h)]);
+  const llegan = Array.from({ length: 20 }, (_, i) => (n ? Math.round((vs.filter((v) => v.p >= (i * 5) + 1).length / n) * 100) : 0));
+  const atencion = Array.from({ length: 20 }, (_, i) => (n ? Math.round((vs.reduce((t, v) => t + (Number(v.t?.[i]) || 0), 0) / n) * 10) / 10 : 0));
+  const medio = n ? Math.round(vs.reduce((t, v) => t + v.p, 0) / n) : 0;
+  return { n, alto, clics, llegan, atencion, medio, final: n ? Math.round((vs.filter((v) => v.p >= 90).length / n) * 100) : 0 };
+}

@@ -132,7 +132,7 @@
     if (path === '/api/track' || path === '/api/visita' || payload.op === 'click') { try { var cm = cookiesMeta(); if (cm.fbp) payload.fbp = cm.fbp; if (cm.fbc) payload.fbc = cm.fbc; } catch (e) { /* sin cookies */ } }
     var body = JSON.stringify(payload);
     // text/plain evita la petición previa CORS; el servidor lo interpreta como JSON.
-    if ((path === '/api/track' || path === '/api/retencion' || path === '/api/visita' || payload.op === 'click' || payload.op === 'espera' || payload.op === 'visita' || payload.op === 'vista') && navigator.sendBeacon && navigator.sendBeacon(API + conCliente(path), new Blob([body], { type: 'text/plain' }))) {
+    if ((path === '/api/track' || path === '/api/retencion' || path === '/api/visita' || payload.op === 'click' || payload.op === 'espera' || payload.op === 'visita' || payload.op === 'vista' || payload.op === 'mapa') && navigator.sendBeacon && navigator.sendBeacon(API + conCliente(path), new Blob([body], { type: 'text/plain' }))) {
       return Promise.resolve({ ok: true });
     }
     return fetch(API + conCliente(path), { method: 'POST', body: body, headers: { 'content-type': 'text/plain' }, keepalive: true })
@@ -2254,8 +2254,54 @@
     post('/api/paginas', { op: 'vista', u: u, v: idVisitante(), cid: w.cid || undefined, s: g('utm_source'), m: g('utm_medium'), f: g('fbclid') || g('ad_id') ? 1 : 0, r: ref, d: movil ? 'm' : 'e' });
   }
 
+  // Métricas → Visitas → mapa de calor: dónde hace clic (posición, sin el texto), hasta dónde baja y cuántos segundos
+  // tiene a la vista cada tramo de la página (20 tramos del 5 %). Se manda una vez, al salir de la página.
+  function mapaPagina() {
+    if (params.get('lsd_preview') || /^\/(index\.html)?$/.test(location.pathname) && location.origin === API) return;
+    var u = (location.hostname + location.pathname).toLowerCase().replace(/^www\./, '').replace(/\/+$/, '');
+    var clics = [];
+    var prof = 0;
+    var tiempo = [];
+    for (var i = 0; i < 20; i++) tiempo.push(0);
+    var segundos = 0;
+    var enviado = false;
+    var alto = function () { var b = document.body; var h = document.documentElement; return Math.max(b ? b.scrollHeight : 0, h ? h.scrollHeight : 0, 1); };
+    var ancho = function () { return Math.max(document.documentElement ? document.documentElement.clientWidth : 0, 1); };
+    var medir = function () {
+      var H = alto();
+      var fin = Math.min(H, window.scrollY + window.innerHeight);
+      prof = Math.max(prof, Math.min(100, Math.round((fin / H) * 100)));
+      return { H: H, ini: window.scrollY, fin: fin };
+    };
+    document.addEventListener('click', function (e) {
+      if (clics.length >= 40 || e.pageX == null) return;
+      clics.push([Math.round((e.pageX / ancho()) * 1000), Math.round(e.pageY)]);
+    }, true);
+    window.addEventListener('scroll', function () { medir(); }, { passive: true });
+    setInterval(function () {
+      if (document.visibilityState !== 'visible' || segundos >= 900) return;
+      segundos++;
+      var m = medir();
+      for (var t = 0; t < 20; t++) {
+        var a = (m.H * t) / 20;
+        var b = (m.H * (t + 1)) / 20;
+        if (b > m.ini && a < m.fin) tiempo[t]++;
+      }
+    }, 1000);
+    var enviar = function () {
+      if (enviado || segundos < 2) return;
+      enviado = true;
+      var w = identity() || {};
+      var movil = window.matchMedia ? window.matchMedia('(max-width: 767px)').matches : window.innerWidth < 768;
+      post('/api/paginas', { op: 'mapa', u: u, v: idVisitante(), cid: w.cid || undefined, d: movil ? 'm' : 'e', h: alto(), p: prof, t: tiempo, k: clics });
+    };
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') enviar(); });
+    window.addEventListener('pagehide', enviar);
+  }
+
   function init() {
     try { vistaPagina(); } catch (e) { /* sin almacenamiento: no se cuenta */ }
+    try { mapaPagina(); } catch (e) { /* sin mapa de calor */ }
     // Plan B del directo (botón directo a Zoom pegado en la página de GHL): solo se ve si este script no carga
     // (p. ej. un bloqueo de red a Cloudflare). Si carga, se oculta y todo va como siempre.
     var respaldos = document.querySelectorAll('[data-lsd-respaldo]');

@@ -1,6 +1,7 @@
 // Métricas → 🌐 Visitas: visitantes únicos de cada página del embudo, cuántos pasan de una a la siguiente, por día, de
 // dónde llegan y desde qué dispositivo. Ver public/js/visitas.js (lo común) y handlers/paginas.js.
 import { ORIGENES, pasosDeEmbudo, rangoDe } from './visitas.js';
+import { crearMapa } from './mapa-calor.js';
 
 const num = (n) => Number(n || 0).toLocaleString('es-ES');
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -8,9 +9,10 @@ const fechaCorta = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('es-ES',
 const COLOR = { ads: '#f05200', email: '#7c3aed', redes: '#db2777', buscador: '#0891b2', web: '#65a30d', directo: '#94a3b8' };
 
 export function montarVisitas({ api, esc, notice, ls, ctx }) {
-  // ctx(): { clave, tipo, nombre, urls: { nombre: url }, lanzamiento: { desde, hasta } | null, snippet }
+  // ctx(): { clave, tipo, nombre, urls: { nombre: url }, lanzamiento: { desde, hasta } | null, snippet, compradores() }
   const st = { preset: ls.get('lsd_vis_preset') || 'lanzamiento', datos: null, cargando: false, error: '', clave: '' };
   let box = null;
+  const mapa = crearMapa({ api, esc, compradores: () => ctx().compradores?.() || null });
 
   const preset = () => (st.preset === 'lanzamiento' && !ctx().lanzamiento?.desde ? '30d' : st.preset);
   const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
@@ -115,10 +117,12 @@ export function montarVisitas({ api, esc, notice, ls, ctx }) {
           ${D.pasosDef.length ? `<section class="vp-sec"><div class="vp-sec-cab"><h4>🧭 El recorrido</h4><span class="muted small">Del ${esc(fechaCorta(D.rango.desde))} al ${esc(fechaCorta(D.rango.hasta))} · cuántas personas ven cada página y cuántas siguen a la siguiente</span></div>${embudo(D)}</section>`
             : '<p class="ef-aviso">Este embudo aún no tiene enlaces de sus páginas en su configuración (⚙️): ponlos para ver el recorrido paso a paso.</p>'}
           <section class="vp-sec"><div class="vp-sec-cab"><h4>📈 Visitantes por día</h4><span class="muted small">Personas distintas cada día en las páginas del embudo</span></div>${grafica(D)}</section>
+          <section class="vp-sec"><div class="vp-sec-cab"><h4>🔥 Mapa de calor</h4><span class="muted small">Dónde hacen clic, hasta dónde bajan y qué zonas miran más tiempo, sobre la página de verdad</span></div><div id="vp-mapa"></div></section>
           <section class="vp-sec"><div class="vp-sec-cab"><h4>📄 Cada página</h4></div>${tabla(D)}</section>
           ${sinNada || D.pasos.some((p) => !p.unicos) ? instalar(c) : ''}` : ''}
       </div>
     </section>`;
+    if (D) mapa.pintar(box.querySelector('#vp-mapa'), { rango: D.rango, conMapa: D.conMapa || [], paginas: D.pasosDef.flatMap((p) => p.urls.map((u, k) => ({ url: u, nombre: p.urls.length > 1 ? `${p.nombre} ${k ? '(publicidad)' : '(orgánico)'}` : p.nombre }))) });
   }
 
   function enlazar() {
