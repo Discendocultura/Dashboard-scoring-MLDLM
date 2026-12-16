@@ -107,18 +107,24 @@ async function main() {
         await paso(`[${rol}] embudo ${emb}`, async () => {
           await page.click(`#sb-items [data-embudo="${emb}"]`);
           await page.waitForTimeout(1500);
-          const tabs = await page.$$eval('.views .view-tab', (e) => e.filter((x) => !x.hidden).map((x) => x.dataset.view ? `[data-view="${x.dataset.view}"]` : `[data-view-grupo="${x.dataset.viewGrupo}"]`));
-          for (const t of tabs) {
-            await page.click(`.views .view-tab${t}`);
+          // Menú del embudo: cada sección (abre su primera página) y cada una de sus páginas, y sus apartados.
+          const secciones = await page.$$eval('#sb-items [data-nv-sec]', (e) => e.map((x) => x.dataset.nvSec));
+          if (!secciones.length) throw new Error('El embudo no enseña sus secciones en el menú');
+          for (const sec of secciones) {
+            await page.click(`#sb-items [data-nv-sec="${sec}"]`);
             await page.waitForTimeout(500);
-            for (const s of await page.$$eval('.subviews:not([hidden]):not(.msubs) .subview-tab', (e) => e.filter((x) => !x.hidden).map((x) => x.dataset.view))) {
-              await page.click(`.subviews:not([hidden]):not(.msubs) .subview-tab[data-view="${s}"]`);
+            // Si era la sección abierta, el clic la pliega: otro clic la vuelve a abrir.
+            if (!(await page.$('#sb-items .nv-sec.abierta'))) { await page.click(`#sb-items [data-nv-sec="${sec}"]`); await page.waitForTimeout(300); }
+            if (!(await page.isVisible('#nv-cab .nv-titulo'))) throw new Error(`Sin cabecera de página en la sección ${sec}`);
+            for (const v of await page.$$eval('#sb-items .nv-sec.abierta [data-nv-vista]', (e) => e.map((x) => x.dataset.nvVista))) {
+              await page.click(`#sb-items [data-nv-vista="${v}"]`);
               await page.waitForTimeout(500);
-            }
-            for (const nav of await page.$$eval('[id^="view-"]:not([hidden]) .msubs', (e) => e.map((x) => x.id))) {
-              for (const c of await page.$$eval(`#${nav} [data-msub-btn]`, (e) => e.map((x) => x.dataset.msubBtn))) {
-                await page.click(`#${nav} [data-msub-btn="${c}"]`);
-                await page.waitForTimeout(400);
+              if (await page.isHidden(`#view-${v}`)) throw new Error(`La página ${v} no se abre desde el menú`);
+              for (const nav of await page.$$eval('[id^="view-"]:not([hidden]) .msubs', (e) => e.map((x) => x.id))) {
+                for (const c of await page.$$eval(`#${nav} [data-msub-btn]`, (e) => e.map((x) => x.dataset.msubBtn))) {
+                  await page.click(`#${nav} [data-msub-btn="${c}"]`);
+                  await page.waitForTimeout(400);
+                }
               }
             }
           }
@@ -137,7 +143,7 @@ async function main() {
         await paso('[admin] configuración del meteórico', async () => {
           await page.click('#sb-items [data-embudo="meteo"]');
           await page.waitForTimeout(1200);
-          await page.click('.view-tab[data-view="meteoricos"]');
+          await page.evaluate(() => document.querySelector('.view-tab[data-view="meteoricos"]').click());
           await page.click('#meteo-config');
           await page.waitForSelector('#meteo-dialog[open]');
           for (const t of await page.$$eval('#meteo-dialog .tab', (e) => e.map((x) => x.dataset.tab))) await page.click(`#meteo-dialog .tab[data-tab="${t}"]`);

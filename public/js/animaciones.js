@@ -129,7 +129,7 @@ function contar(el) {
 
 // ---------- Onda al pulsar ----------
 function onda(e) {
-  const b = e.target.closest('.btn, .tb-btn, .em-fase, .hoy-chip, .hoy-temp, .subview-tab');
+  const b = e.target.closest('.btn, .tb-btn, .em-fase, .hoy-chip, .hoy-temp, .subview-tab, .nm-item');
   if (!b || b.disabled) return;
   const r = b.getBoundingClientRect();
   const o = document.createElement('span');
@@ -170,7 +170,7 @@ export function iniciarAnimaciones(raiz = document.querySelector('#app') || docu
   addEventListener('scroll', programarRevision, { passive: true, capture: true });
   addEventListener('resize', programarRevision, { passive: true });
   // Cambiar de embudo en la barra lateral o volver al Inicio también es «entrar».
-  document.addEventListener('click', (e) => { if (e.target.closest('#sb-items [data-embudo], #sb-inicio, .view-tab, .subview-tab, [data-msub-btn]')) nuevaVisita(); }, true);
+  document.addEventListener('click', (e) => { if (e.target.closest('#sb-items [data-embudo], #sb-inicio, .view-tab, .subview-tab, [data-msub-btn], [data-nv-vista], [data-nv-sec], [data-nvm-vista], [data-nvm-sec]')) nuevaVisita(); }, true);
   document.addEventListener('change', (e) => { if (e.target.closest('#launch-select')) nuevaVisita(); }, true);
   cifrasTranquilasHasta = performance.now() + 6000; // al arrancar llegan los datos por partes
   requestAnimationFrame(() => animarTarjetas(raiz));

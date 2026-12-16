@@ -100,6 +100,7 @@ import { montarMontaje } from './montaje-panel.js';
 import { montarFabrica } from './fabrica-panel.js';
 import { montarEncuestaForm } from './encuesta-panel.js';
 import { montarVisitas } from './visitas-panel.js';
+import { htmlArbol, htmlTitulo, htmlBarraMovil, htmlPanelMovil, seccionDe, arbol as arbolNav } from './nav-embudo.js';
 import { promptTareaCowork, FRECUENCIA_COWORK } from './montaje.js';
 
 // AlquimIA sin emojis en la interfaz: iconos de línea en su lugar (los mensajes a las leads conservan los suyos).
@@ -1464,7 +1465,58 @@ function pintarSidebar() {
   $('#sb-historico').classList.toggle('active', Boolean(state.enHistorico));
   $$('#sb-config-sub [data-proxy]').forEach((b) => b.classList.toggle('active', Boolean(state.enPagina) && b.dataset.proxy === PAGINA_BTN[state.enPagina]));
   pintarSelectorCliente();
+  pintarNavEmbudo();
 }
+
+// ---------- Navegación del embudo: 6 secciones con sus páginas, en el menú de la izquierda (ver nav-embudo.js) ----------
+// Sustituye a las pestañas y subpestañas de arriba (siguen en la página, escondidas, para el código que las usa).
+const vistaActual = () => VIEWS.find((v) => !$(`#view-${v}`)?.hidden) || '';
+const badgesNav = () => {
+  const b = {};
+  const ll = $('#llamadas-badge'); if (ll && !ll.hidden && ll.textContent.trim()) b.llamadas = ll.textContent.trim();
+  const ta = $('#tareas-badge'); if (ta && !ta.hidden && ta.textContent.trim()) b.tareas = ta.textContent.trim();
+  return b;
+};
+let nvAbierta = '';
+// Las páginas del menú: las permitidas y, en la vista sencilla (quien empieza), sin las avanzadas (como antes en las pestañas).
+const SENCILLA_FUERA = new Set(['avatarc', 'comparar', 'rendimiento', 'claude', 'automatizaciones', 'objetivos']);
+const permitidasNav = () => allowedViews().filter((v) => !(document.body.classList.contains('vista-sencilla') && SENCILLA_FUERA.has(v)));
+function pintarNavEmbudo() {
+  $$('#sb-items .nv').forEach((n) => n.remove());
+  const fila = $('#sb-items .sb-item.active')?.closest('.sb-row');
+  const actual = vistaActual();
+  if (fila && !state.enInicio && state.role && !$('#dashboard').hidden) {
+    if (nvAbierta && nvAbierta !== '-' && !arbolNav(permitidasNav()).some((x) => x.id === nvAbierta)) nvAbierta = '';
+    fila.insertAdjacentHTML('afterend', htmlArbol({ permitidas: permitidasNav(), actual, abierta: nvAbierta || seccionDe(actual), badges: badgesNav(), icon, esc }));
+    // Vista sencilla (quien empieza ve solo lo básico): el botón para verlo todo ya, al final del menú.
+    if (document.body.classList.contains('vista-sencilla')) $('#sb-items .nv')?.insertAdjacentHTML('beforeend', '<button type="button" class="nv-todo" data-nv-todas title="Ahora ves solo lo básico (para empezar): pulsa para verlo todo ya">＋ Ver todas las secciones</button>');
+  }
+  const t = $('#nv-cab');
+  if (t) {
+    const html = !state.enInicio && actual ? htmlTitulo({ vista: actual, icon, esc }) : '';
+    if (t.dataset.vista !== actual || !t.innerHTML) { t.innerHTML = html; t.dataset.vista = actual; }
+  }
+}
+$('#sb-items').addEventListener('click', (e) => {
+  const sec = e.target.closest('[data-nv-sec]');
+  if (sec) {
+    const id = sec.dataset.nvSec;
+    const s = arbolNav(permitidasNav()).find((x) => x.id === id);
+    if (!s) return;
+    // Otra sección: se abre en su primera página (la última que se vio en ella, si se puede). La misma: se pliega o despliega.
+    if (seccionDe(vistaActual()) === id) { nvAbierta = nvAbierta === '-' ? '' : '-'; pintarNavEmbudo(); return; }
+    nvAbierta = '';
+    const ultima = ls.get(`lsd_nv_${id}_${state.embudo}`);
+    abrirDesdeTab(s.paginas.some((p) => p.vista === ultima) ? ultima : s.paginas[0].vista);
+    return;
+  }
+  const pag = e.target.closest('[data-nv-vista]');
+  if (pag) { nvAbierta = ''; abrirDesdeTab(pag.dataset.nvVista); if (esMovil()) abrirMenuMovil(false); }
+  if (e.target.closest('[data-nv-todas]')) { $('#vs-mas')?.click(); pintarNavEmbudo(); }
+});
+// Los avisos (llamadas, tareas vencidas) cambian solos: el menú se repinta.
+for (const id of ['llamadas-badge', 'tareas-badge']) { const el = document.getElementById(id); if (el) new MutationObserver(() => pintarNavEmbudo()).observe(el, { attributes: true, childList: true, characterData: true, subtree: true }); }
+
 
 async function setEmbudo(e, { vista = null } = {}) {
   salirInicio();
@@ -6023,6 +6075,10 @@ function showView(view) {
   for (const g of Object.keys(GRUPOS)) $(`#sub-${g}`).hidden = g !== grupo || !state.role || GRUPOS[g].filter((v) => allowedViews().includes(v)).length < 2;
   if (grupo) ls.set(`lsd_${grupo}_${state.embudo}`, view);
   for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
+  // La página entra con una animación suave (y sus tarjetas, una detrás de otra).
+  const secVista = $(`#view-${view}`);
+  if (secVista && !matchMedia('(prefers-reduced-motion: reduce)').matches) { secVista.classList.remove('nv-entra'); void secVista.offsetWidth; secVista.classList.add('nv-entra'); }
+  if (seccionDe(view)) ls.set(`lsd_nv_${seccionDe(view)}_${state.embudo}`, view);
   ls.set(`lsd_view_${state.embudo}`, view);
   if (!enVsl()) ls.set('lsd_view', view);
   $('#vsl-rango').hidden = !['vmetricas', 'vleads', 'vanuncios'].includes(view) && !(view === 'utms' && enVsl());
@@ -6058,6 +6114,8 @@ function showView(view) {
   if (view === 'automatizaciones' && state.config) renderAutomatizaciones();
   if (view === 'montaje' && state.config) montaje.abrir(state.launchCode);
   if (view === 'encuestaf' && state.config) encuestaForm.abrir($('#encuestaf-body'));
+  pintarNavEmbudo();
+  if (!$('#nav-mas').hidden) { $('#nav-mas').hidden = true; document.body.classList.remove('nm-abierto'); }
   if (view === 'visitas' && state.config) visitasPanel.abrir($('#visitas-body'));
   if (view === 'publicidad' && state.config) cargarPublicidad();
   // Planificador: al abrirla se cargan solos los lanzamientos anteriores que falten.
@@ -9416,38 +9474,40 @@ function textoPestana(t) { return [...t.childNodes].filter((n) => n.nodeType ===
 function visibleEl(el) { return Boolean(el) && !el.hidden && getComputedStyle(el).display !== 'none'; }
 function pintarNavMovil() {
   const nav = $('#nav-movil');
-  const tabs = $$('.views .view-tab').filter(visibleEl);
-  $('#nav-mas').hidden = true;
-  // Solo dentro de un embudo: sus pestañas (Agencia, Inicio, Negocio… ya están en el menú ☰ de arriba).
-  nav.hidden = !esMovil() || state.enInicio || $('#app').hidden || $('#dashboard').hidden || !tabs.length;
+  // Solo dentro de un embudo: sus secciones (Agencia, Inicio, Negocio… ya están en el menú ☰ de arriba).
+  const permitidas = state.role ? permitidasNav() : [];
+  nav.hidden = !esMovil() || state.enInicio || $('#app').hidden || $('#dashboard').hidden || !arbolNav(permitidas).length;
   claseBody('con-nav-movil', !nav.hidden);
   if (nav.hidden) { programarBarrasMovil(); return; }
-  const prim = tabs.slice(0, 3);
-  const activa = (t) => t.classList.contains('active');
-  const boton = (t) => `<button type="button" class="nm-item ${activa(t) ? 'on' : ''}" data-nm="${tabs.indexOf(t)}" ${activa(t) ? 'aria-current="page"' : ''}>${t.querySelector('svg')?.outerHTML || ''}<span>${esc(textoPestana(t))}</span></button>`;
-  const enResto = tabs.slice(3).some(activa);
-  nav.innerHTML = prim.map(boton).join('') + `<button type="button" class="nm-item ${enResto ? 'on' : ''}" data-nm-mas aria-expanded="false"><span class="nm-mas-ico" aria-hidden="true">☰</span><span>Todo</span></button>`;
-  // Cada sección con sus páginas (las subpestañas que se pueden ver aquí).
-  const vistaActual = VIEWS.find((v) => !$(`#view-${v}`)?.hidden);
-  const subDe = (t) => (t.dataset.viewGrupo ? GRUPOS[t.dataset.viewGrupo] : []).map((v) => $(`.subview-tab[data-view="${v}"]`)).filter(visibleEl);
-  const seccion = (t) => {
-    const subs = subDe(t);
-    const cab = `<button type="button" class="nm-sec-cab ${activa(t) ? 'on' : ''}" data-nm="${tabs.indexOf(t)}">${t.querySelector('svg')?.outerHTML || ''}<span>${esc(textoPestana(t))}</span>${t.title ? `<small>${esc(t.title)}</small>` : ''}</button>`;
-    const pags = subs.length > 1 ? `<div class="nm-pags">${subs.map((x) => `<button type="button" class="nm-pag ${x.dataset.view === vistaActual ? 'on' : ''}" data-nm-vista="${esc(x.dataset.view)}">${x.classList.contains('subview-labia') ? `<span class="sv-labia-logo">${labiaLogo()}</span>` : esc(x.textContent.trim())}</button>`).join('')}</div>` : '';
-    return `<div class="nm-sec">${cab}${pags}</div>`;
-  };
-  $('#nav-mas').innerHTML = `<p class="nm-mas-t">Todas las secciones</p>${tabs.map(seccion).join('')}${document.body.classList.contains('vista-sencilla') ? '<button type="button" class="btn small nm-ver-todas" data-nm-todas>＋ Ver todas las pestañas</button>' : ''}`;
+  // Solo si cambia: repintarla en cada scroll cambiaría los botones bajo el dedo (y se perdería el toque).
+  const html = htmlBarraMovil({ permitidas, actual: vistaActual(), icon, esc });
+  if (nav._html !== html) { nav.innerHTML = html; nav._html = html; }
   programarBarrasMovil();
 }
+function abrirPanelMovil(solo = null) {
+  const p = $('#nav-mas');
+  p.innerHTML = htmlPanelMovil({ permitidas: permitidasNav(), actual: vistaActual(), solo, icon, esc })
+    + (!solo && document.body.classList.contains('vista-sencilla') ? '<button type="button" class="btn small nm-ver-todo" data-nm-todas>＋ Ver todas las secciones</button>' : '');
+  p.hidden = false;
+  document.body.classList.add('nm-abierto');
+}
+function cerrarPanelMovil() { $('#nav-mas').hidden = true; document.body.classList.remove('nm-abierto'); }
 document.addEventListener('click', (e) => {
-  const mas = e.target.closest('[data-nm-mas]');
-  if (mas) { const p = $('#nav-mas'); p.hidden = !p.hidden; mas.setAttribute('aria-expanded', String(!p.hidden)); document.body.classList.toggle('nm-abierto', !p.hidden); return; }
-  const pag = e.target.closest('[data-nm-vista]');
-  if (pag) { showView(pag.dataset.nmVista); $('#nav-mas').hidden = true; document.body.classList.remove('nm-abierto'); window.scrollTo({ top: 0 }); return; }
-  if (e.target.closest('[data-nm-todas]')) { $('#vs-mas')?.click(); $('#nav-mas').hidden = true; document.body.classList.remove('nm-abierto'); return; }
-  const b = e.target.closest('[data-nm]');
-  if (b) { $$('.views .view-tab').filter(visibleEl)[Number(b.dataset.nm)]?.click(); $('#nav-mas').hidden = true; document.body.classList.remove('nm-abierto'); window.scrollTo({ top: 0 }); return; }
-  if (!$('#nav-mas').hidden && !e.target.closest('#nav-mas')) { $('#nav-mas').hidden = true; document.body.classList.remove('nm-abierto'); }
+  const sec = e.target.closest('[data-nvm-sec]');
+  if (sec) {
+    const s = arbolNav(permitidasNav()).find((x) => x.id === sec.dataset.nvmSec);
+    if (!s) return;
+    // Una sola página: se abre. Varias: el panel con sus páginas como baldosas.
+    if (s.paginas.length === 1) { cerrarPanelMovil(); abrirDesdeTab(s.paginas[0].vista); window.scrollTo({ top: 0 }); return; }
+    if (!$('#nav-mas').hidden && $('#nav-mas').dataset.solo === s.id) { cerrarPanelMovil(); return; }
+    abrirPanelMovil(s.id); $('#nav-mas').dataset.solo = s.id;
+    return;
+  }
+  if (e.target.closest('[data-nvm-todo]')) { if (!$('#nav-mas').hidden && !$('#nav-mas').dataset.solo) { cerrarPanelMovil(); return; } abrirPanelMovil(); $('#nav-mas').dataset.solo = ''; return; }
+  const pag = e.target.closest('[data-nvm-vista]');
+  if (pag) { cerrarPanelMovil(); abrirDesdeTab(pag.dataset.nvmVista); window.scrollTo({ top: 0 }); return; }
+  if (e.target.closest('[data-nm-todas]')) { $('#vs-mas')?.click(); cerrarPanelMovil(); return; }
+  if (!$('#nav-mas').hidden && !e.target.closest('#nav-mas') && !e.target.closest('#nav-movil')) cerrarPanelMovil();
 });
 
 // ---------- Móvil: arriba, fija, la barra con lo importante de la pestaña; abajo, sus subpestañas ----------
