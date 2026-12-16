@@ -4,11 +4,11 @@
 
 export const SECCIONES = [
   { id: 'resultados', label: 'Resultados', ico: 'trend', color: '#2563eb', desc: 'Cómo va: cifras, visitas de las páginas y el directo' },
-  { id: 'personas', label: 'Personas', ico: 'users', color: '#16a34a', desc: 'Tus leads y a quién escribir o llamar hoy' },
+  { id: 'personas', label: 'Leads', ico: 'users', color: '#16a34a', desc: 'Tus leads y a quién escribir o llamar hoy' },
   { id: 'anuncios', label: 'Anuncios', ico: 'megaphone', color: '#ea580c', desc: 'Cómo van en Meta y cuáles traen ventas' },
   { id: 'crear', label: 'Crear con IA', ico: 'rocket', color: '#db2777', desc: 'Páginas, emails, anuncios, encuesta y mensajes con IA' },
   { id: 'organizar', label: 'Organizar', ico: 'calendar', color: '#0d9488', desc: 'Planificador, calendario, tareas y carrito' },
-  { id: 'entender', label: 'Entender', ico: 'claude', color: '#7c3aed', desc: 'Quién compra, comparar y analizar con Claude' },
+  { id: 'entender', label: 'Análisis', ico: 'claude', color: '#7c3aed', desc: 'Quién compra, comparar y analizar con Claude' },
 ];
 
 // Cada vista: su sección, su nombre en el menú, su icono y una frase de qué es.
@@ -21,8 +21,8 @@ export const PAGINAS = {
   xofertas: { sec: 'resultados', label: 'Ofertas', ico: 'gift', desc: 'Qué ofrecer a cada alumno' },
   visitas: { sec: 'resultados', label: 'Visitas', ico: 'globe', desc: 'Visitantes de cada página, el recorrido y el mapa de calor' },
   endirecto: { sec: 'resultados', label: 'En directo', ico: 'live', desc: 'El webinar en directo, minuto a minuto' },
-  leads: { sec: 'personas', label: 'Leads', ico: 'users', desc: 'Cada persona registrada con su temperatura' },
-  vleads: { sec: 'personas', label: 'Leads', ico: 'users', desc: 'Cada persona registrada en la VSL' },
+  leads: { sec: 'personas', label: 'Todos los leads', ico: 'users', desc: 'Cada persona registrada con su temperatura' },
+  vleads: { sec: 'personas', label: 'Todos los leads', ico: 'users', desc: 'Cada persona registrada en la VSL' },
   dclientes: { sec: 'personas', label: 'Compradoras', ico: 'cart', desc: 'Quién ha comprado y qué' },
   xalumnos: { sec: 'personas', label: 'Alumnos', ico: 'users', desc: 'Tus alumnos y qué más pueden comprar' },
   hoy: { sec: 'personas', label: 'A quién escribir hoy', ico: 'sun2', desc: 'La lista del día, por prioridad' },

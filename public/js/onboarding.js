@@ -25,14 +25,14 @@ export const TOURS = {
   admin: [
     { sel: '#sb-items', titulo: 'Tus embudos', texto: 'Cada embudo (lanzamientos con webinar, VSL, venta directa…) tiene aquí sus datos. Elige uno para verlo.' },
     { sel: '#ctx-bar', titulo: 'Dónde estás', texto: 'El embudo y el lanzamiento que estás viendo. Cámbialo en el desplegable; con «Configurar» pones fechas, precios y enlaces.' },
-    { sel: '#sb-items .nv, #nav-movil', titulo: 'Todo el embudo en 6 secciones', texto: 'Debajo del embudo, sus secciones de colores: «Resultados» (cómo va), «Personas» (leads y a quién escribir hoy), «Anuncios», «Crear con IA», «Organizar» y «Entender». Pulsa una y verás sus páginas, todas a un clic.' },
+    { sel: '#sb-items .nv, #nav-movil', titulo: 'Todo el embudo en 6 secciones', texto: 'Debajo del embudo, sus secciones de colores: «Resultados» (cómo va), «Leads» (todos tus leads y a quién escribir hoy), «Anuncios», «Crear con IA», «Organizar» y «Análisis». Pulsa una y verás sus páginas, todas a un clic.' },
     { sel: '[data-nv-sec="crear"], #nav-movil [data-nvm-sec="crear"]', titulo: 'Crear con IA', texto: 'Páginas, emails, imágenes, anuncios y mensajes del grupo: copias un prompt que ya lleva todo y lo pegas en Claude o en ChatGPT.' },
     { sel: '#sb-operativa, #sb-procesos', titulo: 'Tu día a día', texto: 'En el lateral tienes la Operativa (las tareas), la Inteligencia de negocio y los Procesos, siempre del cliente en el que estás.' },
     { sel: '#tb-avatar', titulo: 'Tu perfil y la configuración', texto: 'Aquí, en ⚙️ Configuración: Tus productos, la marca y el avatar (la base de todo lo que escribe la IA), el equipo, las conexiones y atajos y las plantillas de WhatsApp.' },
     AYUDA,
   ],
   setter: [
-    { sel: '[data-nv-sec="personas"], #nav-movil [data-nvm-sec="personas"]', titulo: 'Empieza siempre por «Personas»', texto: 'Dentro: «A quién escribir hoy», ya ordenado por prioridad y con su temperatura (pulsa WhatsApp y el mensaje sale escrito), y «Leads», cada persona con su puntuación.' },
+    { sel: '[data-nv-sec="personas"], #nav-movil [data-nvm-sec="personas"]', titulo: 'Empieza siempre por «Leads»', texto: 'Dentro: «A quién escribir hoy», ya ordenado por prioridad y con su temperatura (pulsa WhatsApp y el mensaje sale escrito), y «Todos los leads», cada persona con su puntuación.' },
     { sel: '#ctx-bar', titulo: 'Qué lanzamiento ves', texto: 'Si hay varios, cámbialo en este desplegable.' },
     { sel: '#tb-avatar', titulo: 'Tus mensajes', texto: 'En tu perfil → ⚙️ Configuración → «Plantillas de WhatsApp» están los textos de cada botón. Puedes ajustarlos a tu manera de escribir.' },
     AYUDA,
