@@ -71,7 +71,7 @@ import { mensajesEnviados, impactoMensajes, horaVenta } from './impacto-wa.js';
 import { nuevoLanzamiento, codigoPropuesto, resumenFechas, diasCarritoDe, diasCaptacionDe, fijarCaptacion, aplicarOferta, objetivosDesdeMeta, comprobarFechas, emailsAReprogramar, desplazamiento, etiquetaRegistro } from './lanzamiento-rapido.js';
 import { siguientesPasos } from './siguientes-pasos.js';
 import { promptEncuesta, libresAgrupadas } from './encuesta-ia.js';
-import { lanzamientoAAnalizar, promptAnalisis } from './analisis-ia.js';
+import { lanzamientoAAnalizar, promptAnalisis, FASES as FASES_ANALISIS } from './analisis-ia.js';
 import { codigoMeta, choquesMeta, ejemploCampana } from './meta-codigo.js';
 import { UMBRALES as UMBRALES_PUBLI, registrosReales, realesDeNodo } from './publicidad.js';
 import { mensajeSeguimiento, porEtapa as segPorEtapa } from './seguimiento.js';
@@ -567,7 +567,7 @@ const tieneDatos = () => tiene(PERMISOS_DATOS);
 // Pestañas: Tareas y Calendario para todos; el resto según los permisos del rol.
 // Cada embudo tiene sus pestañas (Llamadas y Tareas están en los dos). Las de la VSL usan los permisos equivalentes.
 // En qué embudos sale cada vista: 'lanz' (por defecto), 'vsl', 'meteorico', 'ambos' (lanzamientos y VSL) o 'todos'.
-const VIEW_EMBUDO = { mensajes: 'ambos', vmetricas: 'vsl', vleads: 'vsl', vanuncios: 'vsl', llamadas: 'llam', xofertas: 'cruzadas', xhoy: 'cruzadas', tareas: 'siempre', calendario: 'siempre', comparar: 'ambos', rendimiento: 'ambos', meteoricos: 'meteorico', moferta: 'meteorico', dmetricas: 'directa', dclientes: 'directa', danuncios: 'directa', dhoy: 'directa', dpipeline: 'directa', utms: 'anunciosu', xalumnos: 'cruzadas', publicidad: 'todos', grupowa: 'lanzmeteo', paginas: 'todos', anuncios: 'todos', automatizaciones: 'todos', visitas: 'todos' };
+const VIEW_EMBUDO = { mensajes: 'ambos', vmetricas: 'vsl', vleads: 'vsl', vanuncios: 'vsl', llamadas: 'llam', xofertas: 'cruzadas', xhoy: 'cruzadas', tareas: 'siempre', calendario: 'siempre', comparar: 'ambos', rendimiento: 'ambos', meteoricos: 'meteorico', moferta: 'meteorico', dmetricas: 'directa', dclientes: 'directa', danuncios: 'directa', dhoy: 'directa', dpipeline: 'directa', utms: 'anunciosu', xalumnos: 'cruzadas', publicidad: 'todos', grupowa: 'lanzmeteo', paginas: 'todos', anuncios: 'todos', automatizaciones: 'todos', visitas: 'todos', claude: 'todos' };
 const VIEW_PERMISO = { avatarc: 'avatar', vmetricas: 'metricas', vleads: 'leads', vanuncios: 'avatar', meteoricos: 'metricas', moferta: 'metricas', dmetricas: 'metricas', dclientes: 'leads', danuncios: 'metricas', dhoy: 'hoy', dpipeline: ['llamadas', 'leads'], utms: 'avatar', xalumnos: 'leads', xofertas: 'leads', xhoy: 'hoy', publicidad: 'metricas', grupowa: 'carrito', paginas: 'config', anuncios: 'config', emailsia: 'config', imagenes: 'config', automatizaciones: 'config', montaje: 'config', encuestaf: 'config', visitas: 'metricas', claude: 'metricas' };
 // 'siempre': también en ventas cruzadas (Tareas y Calendario).
 const tiposVista = (v) => ({ ambos: ['lanz', 'vsl'], todos: ['lanz', 'vsl', 'meteorico', 'directa'], siempre: ['lanz', 'vsl', 'meteorico', 'directa', 'cruzadas'], llam: ['lanz', 'vsl', 'cruzadas', 'directa'], lanzmeteo: ['lanz', 'meteorico'], anunciosu: ['lanz', 'vsl', 'directa'] }[VIEW_EMBUDO[v]] || [VIEW_EMBUDO[v] || 'lanz']);
@@ -601,6 +601,8 @@ const vistasPermitidas = () => VIEWS.filter((v) => (v === 'labia' ? tipoActual()
     || v === 'encuestaf'
     // «Visitas» (Métricas) es nueva: en todos los embudos.
     || v === 'visitas'
+    // «Analizar con Claude» es para todos los tipos de embudo (antes solo lanzamientos).
+    || v === 'claude'
     // Venta directa → Comercial (Setting hoy y Llamadas) es nuevo: lo ven los que tenían Compradoras.
     || ((v === 'dhoy' || v === 'llamadas') && tipoActual() === 'directa' && pestanasEmbudo().includes('dclientes'))
     // «Pipeline» sale solo si el embudo está ligado a un pipeline de GHL (abajo), también con pestañas elegidas antes.
@@ -5783,7 +5785,7 @@ const AYUDA_VISTA = {
   dclientes: ['🛍️ Compradoras', 'Quién ha comprado en el periodo, qué extras se llevó y su WhatsApp. Filtra por un extra para ver, por ejemplo, quién cogió el upsell.'],
   anuncios: ['🎯 Crear anuncios', 'Anuncios con IA para cada objetivo del embudo (captación, retargeting de consumo, venta): copia el prompt (lleva los anuncios ganadores, la ficha de marca, avatar y producto y los datos del embudo), pégalo en Claude y él escribe los guiones y los copys y crea las imágenes y los vídeos con Magnific.'],
   paginas: ['🧱 Páginas', 'Las páginas del embudo hechas con IA: copia el prompt de cada página (lleva la marca, el avatar, los datos del embudo y los códigos de AlquimIA), pégalo en Claude y pega el HTML que te devuelva en un elemento «Código personalizado» de GHL.'],
-  claude: ['🧠 Analizar con Claude', 'El análisis del lanzamiento con Claude y el conector «Dashboard Datos» (Agencia → Claude): copia el prompt, pégalo en Claude y te devuelve qué funcionó, el cuello de botella y mejoras concretas para el próximo.'],
+  claude: ['🧠 Analizar con Claude', 'El análisis del embudo con Claude y el conector «Dashboard Datos» (Agencia → Claude), adaptado a su tipo: fase a fase (qué funciona, qué no y el cuello de botella), las páginas con sus visitas y su mapa de calor, los anuncios con ventas reales y el avatar comprador, con mejoras priorizadas.'],
   automatizaciones: ['⚙️ Automatizaciones', 'Los workflows de GHL del embudo. Si hay que crearlos de cero, cada uno trae su prompt para que Claude lo monte en GHL (en la carpeta del lanzamiento); marca su estado y pega su enlace al terminar.'],
   imagenes: ['🖼️ Imágenes', 'Las imágenes de cada momento del lanzamiento (grabación, plazas abiertas, bonus que terminan y cierre) con su texto exacto. Cada una tiene su prompt completo, con su mockup y el estilo de la marca: copias, pegas en tu IA de imágenes y listo.'],
   emailsia: ['✉️ Emails', 'La secuencia de emails del lanzamiento con IA: el calendario de envíos sale de las fechas reales; copia el prompt (con la ficha de marca, la narrativa y los asuntos que mejor funcionaron), pégalo en Claude y programa los emails en GHL.'],
@@ -5836,7 +5838,7 @@ document.addEventListener('click', (e) => {
 // Plan (organizar el lanzamiento) y Análisis (para decidir). El orden de cada lista es el de sus subpestañas.
 const GRUPOS = {
   comercial: ['hoy', 'dhoy', 'xhoy', 'llamadas', 'dpipeline', 'mensajes', 'labia'],
-  metricasg: ['metricas', 'visitas', 'endirecto'],
+  metricasg: ['metricas', 'vmetricas', 'dmetricas', 'visitas', 'endirecto'],
   anunciosg: ['publicidad', 'avatar', 'vanuncios', 'danuncios', 'utms'],
   crear: ['montaje', 'paginas', 'encuestaf', 'emailsia', 'imagenes', 'anuncios', 'grupowa', 'automatizaciones'],
   planificacion: ['objetivos', 'calendario', 'tareas', 'carrito'],
@@ -10360,22 +10362,52 @@ document.addEventListener('click', async (e) => {
 });
 
 // ---------- Análisis → 🧠 Analizar con Claude (con el conector «Dashboard Datos») ----------
+// El prompt se adapta al tipo de embudo y analiza fase a fase (ver public/js/analisis-ia.js).
+function claudeDatos() {
+  const cliente = { id: state.cliente, nombre: clienteNombre() };
+  const producto = nombreProducto(state.config);
+  if (enLanzamientos()) {
+    const a = analisisDatos();
+    if (a) return { tipo: 'lanzamientos', prompt: a.prompt, titulo: a.cerrado ? `«${a.objetivo[1].name || a.objetivo[0]}»` : `el lanzamiento anterior, «${a.objetivo[1].name || a.objetivo[0]}»`, nota: a.cerrado ? 'Este lanzamiento ya ha cerrado: Claude lo analiza fase a fase' : 'Antes de preparar este, Claude analiza el anterior fase a fase', compara: a.anteriores.map(([x, y]) => y.name || x) };
+    return { tipo: 'lanzamientos', prompt: promptAnalisis({ cliente, producto }), titulo: 'el último lanzamiento cerrado', nota: 'Aún no hay ningún lanzamiento cerrado con su fecha de cierre del carrito: Claude buscará el último que haya cerrado', compara: [] };
+  }
+  if (enMeteo()) {
+    const code = state.meteo?.code || '';
+    const m = state.config.meteoricos?.[code];
+    if (!m) return null;
+    return { tipo: 'meteorico', prompt: promptAnalisis({ tipo: 'meteorico', cliente, producto, meteorico: { code, name: m.name || code } }), titulo: `el meteórico «${m.name || code}»`, nota: 'Claude analiza la oferta fase a fase', compara: [] };
+  }
+  const t = enVsl() ? 'vsl' : enDirecta() ? 'directa' : '';
+  if (!t) return null;
+  const e = embudoInfo();
+  return { tipo: t, prompt: promptAnalisis({ tipo: t, cliente, producto, embudo: { id: state.embudo, nombre: e?.nombre || state.embudo } }), titulo: `«${e?.nombre || state.embudo}»`, nota: 'Claude analiza los últimos 30 y 90 días fase a fase', compara: [] };
+}
 function renderClaude() {
   const box = $('#claude-body');
   if (!box) return;
-  const a = analisisDatos();
-  const generico = !a && enLanzamientos();
-  const promptGen = generico ? promptAnalisis({ cliente: { id: state.cliente, nombre: clienteNombre() }, producto: nombreProducto(state.config) }) : '';
-  box.innerHTML = a ? analisisCard() : generico ? `<section class="card an-ia"><div class="an-ia-txt"><h3>🧠 Análisis del lanzamiento con Claude</h3>
-      <p class="muted">Aún no hay ningún lanzamiento cerrado en este embudo con su fecha de cierre del carrito. Este prompt le pide a Claude que busque el último que haya cerrado y lo analice.</p></div>
-      <div class="an-ia-acc"><button type="button" class="btn primary" data-copiar-prompt="gen">📋 Copiar el prompt</button></div></section>` : '';
-  box.dataset.promptGen = promptGen;
+  const d = claudeDatos();
+  if (!d) { box.innerHTML = ''; return; }
+  box.dataset.prompt = d.prompt;
+  const herr = ['analisis_por_fases', 'metricas_embudo', 'anuncios_que_venden', ...(d.tipo === 'lanzamientos' ? ['perfil_comprador', 'encuesta_para_copy', 'emails_lanzamiento', 'datos_informe', 'tareas_lanzamiento'] : []), 'marca_y_narrativa'];
+  box.innerHTML = `<section class="card cl-ia">
+    <div class="cl-ia-cab"><span class="cl-ia-ico" aria-hidden="true">🧠</span><div><h3>Analizar con Claude ${esc(d.titulo)}</h3>
+      <p class="muted">${esc(d.nota)}${d.compara.length ? `, comparado con ${esc(d.compara.join(' y '))}` : ''}: qué funciona, qué no, el cuello de botella, las páginas (visitas y mapa de calor), los anuncios que traen ventas reales y el avatar comprador. Te devuelve mejoras priorizadas, cada una con su dato.</p></div></div>
+    <ol class="cl-fases">${FASES_ANALISIS[d.tipo].map(([f, mira], i) => `<li title="${esc(mira)}"><b>${i + 1}</b><span>${esc(f)}</span></li>`).join('')}<li class="extra"><b>+</b><span>Páginas y mapa de calor</span></li><li class="extra"><b>+</b><span>Anuncios</span></li><li class="extra"><b>+</b><span>Avatar comprador</span></li></ol>
+    <p class="small muted">Pega el prompt en Claude con el conector <strong>Dashboard Datos</strong> activado (Agencia → Claude). Claude saca los datos él mismo con: ${herr.map((h) => `<code>${h}</code>`).join(' ')}.</p>
+    <div class="an-ia-acc"><button type="button" class="btn primary" data-cl="copiar">📋 Copiar el prompt</button><button type="button" class="btn ghost" data-cl="ver">Ver el prompt</button></div>
+    <pre class="enc-ia-prompt" id="cl-prompt" hidden></pre>
+  </section>`;
 }
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-copiar-prompt="gen"]');
+  const b = e.target.closest('#claude-body [data-cl]');
   if (!b) return;
-  const ok = await copiarAlPortapapeles($('#claude-body').dataset.promptGen || '');
-  b.textContent = ok ? 'Copiado ✓ · pégalo en Claude' : 'No se pudo copiar';
+  const prompt = $('#claude-body').dataset.prompt || '';
+  const pre = $('#cl-prompt');
+  pre.textContent = prompt;
+  if (b.dataset.cl === 'ver') { pre.hidden = !pre.hidden; b.textContent = pre.hidden ? 'Ver el prompt' : 'Ocultar el prompt'; return; }
+  const ok = await copiarAlPortapapeles(prompt);
+  b.textContent = ok ? 'Copiado ✓ · pégalo en Claude' : 'No se pudo copiar: ábrelo en «Ver el prompt»';
+  if (!ok) pre.hidden = false;
   setTimeout(() => { b.textContent = '📋 Copiar el prompt'; }, 3500);
 });
 

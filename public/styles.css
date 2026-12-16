@@ -10796,3 +10796,14 @@ body.en-historico #negocio { display: none !important; }
   .mc-datos .btn { grid-column: 1 / -1; justify-self: start; }
   .mc-datos p { display: none; }
 }
+
+/* ===== Análisis → 🧠 Analizar con Claude ===== */
+.cl-ia { display: grid; gap: 14px; padding: 20px 22px; border-top: 3px solid var(--tone-live, #7c3aed); }
+.cl-ia-cab { display: flex; gap: 14px; align-items: flex-start; }
+.cl-ia-ico { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; background: color-mix(in srgb, var(--tone-live, #7c3aed) 12%, var(--surface)); }
+.cl-ia-cab h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.cl-ia-cab p { margin: 0; }
+.cl-fases { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cl-fases li { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: .84rem; font-weight: 600; cursor: help; }
+.cl-fases li b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: .74rem; background: linear-gradient(135deg, #7c3aed, #2563eb); }
+.cl-fases li.extra b { background: linear-gradient(135deg, #ffab00, #ff4b00); }
