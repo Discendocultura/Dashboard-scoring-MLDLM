@@ -76,6 +76,7 @@ export function promptAnalisis(ctx = {}) {
   const pasos = [
     `ver_embudos${cli.id ? ` (cliente: "${cli.id}")` : ''}: el embudo, sus fechas, precios y estado.`,
     `analisis_por_fases (${ref}${lanz || tipo === 'meteorico' ? '' : ', periodo: "30d" y después "90d" para ver la tendencia'}): ES LA BASE DEL ANÁLISIS. Todos los datos fase a fase con sus tasas de paso y el lift (cuánto más compra quien hace cada cosa), las visitas de cada página, el recorrido de una página a otra, de dónde llegan, móvil u ordenador y el mapa de calor (hasta dónde bajan, qué zona miran más, dónde hacen clic, compradores frente a no compradores).`,
+    `decisiones${lanz || tipo === 'meteorico' ? '' : ` (embudo: "${emb.id || '?'}")`}: lo que ya se ha decidido y probado, con su IMPACTO MEDIDO (antes frente a después). No propongas otra vez lo que ya falló sin explicar qué cambia; apóyate en lo que funcionó.`,
     lanz
       ? `metricas_embudo del lanzamiento ${c}${ant.length ? ` y de ${ant.map(([x, y]) => nombre(x, y)).join(' y ')} para comparar` : ' (y del anterior, si lo hay, para comparar)'}; y analisis_por_fases de ${ant.length ? 'esos anteriores' : 'el anterior'} para comparar fase a fase.`
       : tipo === 'meteorico' ? 'metricas_embudo del lanzamiento al que va ligado el meteórico, si lo hay.' : `metricas_embudo (embudo: "${emb.id || '?'}", periodo 30d y 90d).`,
@@ -125,6 +126,7 @@ export function promptAnalisis(ctx = {}) {
     '10. TRES EXPERIMENTOS A/B: hipótesis, qué se prueba (anuncio, página —AlquimIA tiene test A/B de páginas—, oferta o mensaje), métrica de éxito y cuánto tráfico hace falta para fiarse.',
     lanz ? '11. CHECKLIST DE PREPARACIÓN: 10 tareas concretas para el próximo lanzamiento, con quién (rol) y cuándo (días antes de la captación), listas para copiarlas en Plan → Tareas.' : '11. PLAN DE ACCIÓN: las 10 tareas de las próximas dos semanas, con quién (rol) y cuándo.',
     '12. DATOS QUE FALTAN: qué no se ha podido medir (páginas sin el código de AlquimIA, grupo de WhatsApp sin SendFlow, sin etiqueta de encuesta, ventas sin origen…), qué decisión impide y cómo arreglarlo.',
+    '13. ANOTAR LAS DECISIONES: al final, pregúntame cuáles de tus mejoras aplico. Por cada una que apruebe, anótala con anotar_decision (qué, por qué, embudo, la métrica que debe mover y cuánto se espera) para que AlquimIA mida su impacto. No anotes nada que no haya aprobado.',
     '',
     'Reglas: cada afirmación y cada recomendación ligada a un dato de AlquimIA (nada genérico), diciendo de qué herramienta sale; usa el ROAS REAL de AlquimIA para decidir, no el de Meta; avisa si una muestra es pequeña (menos de 30 personas en un grupo o de 3 ventas); no confundas correlación con causa; nada de datos personales; si algo no se puede saber con los datos, dilo y propón cómo medirlo.',
   ].filter((v) => v !== '').join('\n').replace(/\n{3,}/g, '\n\n');

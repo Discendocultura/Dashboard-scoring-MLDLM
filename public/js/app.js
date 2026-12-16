@@ -100,6 +100,7 @@ import { montarMontaje } from './montaje-panel.js';
 import { montarFabrica } from './fabrica-panel.js';
 import { montarEncuestaForm } from './encuesta-panel.js';
 import { montarVisitas } from './visitas-panel.js';
+import { montarDecisiones } from './decisiones-panel.js';
 import { htmlArbol, htmlTitulo, htmlBarraMovil, htmlPanelMovil, seccionDe, arbol as arbolNav } from './nav-embudo.js';
 import { promptTareaCowork, FRECUENCIA_COWORK } from './montaje.js';
 
@@ -1463,6 +1464,9 @@ function pintarSidebar() {
   $('#tb-negocio').hidden = $('#tb-membresia').hidden && $('#tb-email-diario').hidden;
   $('#sb-negocio').classList.toggle('active', Boolean(state.enNegocio) && !state.enHistorico);
   $('#sb-historico').classList.toggle('active', Boolean(state.enHistorico));
+  // ⚖️ Decisiones: para el equipo con Métricas o Configuración (el rol Cliente no).
+  $('#sb-decisiones').hidden = !(tiene('metricas') || tiene('config'));
+  $('#sb-decisiones').classList.toggle('active', state.enPagina === 'decisiones-dialog');
   $$('#sb-config-sub [data-proxy]').forEach((b) => b.classList.toggle('active', Boolean(state.enPagina) && b.dataset.proxy === PAGINA_BTN[state.enPagina]));
   pintarSelectorCliente();
   pintarNavEmbudo();
@@ -1913,7 +1917,7 @@ $('#historico').addEventListener('change', (e) => {
 // showModal), pero se muestran dentro de la página, sin ventana encima.
 // Al salir con su ✕ (o al terminar, p. ej. al crear un lanzamiento), se vuelve a donde se estaba.
 let paginaVolver = 'inicio';
-const PAGINA_BTN = { 'membresia-dialog': '#tb-membresia', 'email-diario-dialog': '#tb-email-diario', 'config-dialog': '#btn-config', conexiones: '#btn-conexiones', 'productos-dialog': '#btn-productos', 'marca-dialog': '#btn-marca', 'equipo-dialog': '#btn-equipo' };
+const PAGINA_BTN = { 'decisiones-dialog': '#sb-decisiones', 'membresia-dialog': '#tb-membresia', 'email-diario-dialog': '#tb-email-diario', 'config-dialog': '#btn-config', conexiones: '#btn-conexiones', 'productos-dialog': '#btn-productos', 'marca-dialog': '#btn-marca', 'equipo-dialog': '#btn-equipo' };
 function cerrarPaginas() {
   for (const d of $$('dialog.dlg-pagina')) if (d.open && d.id !== state.enPagina) d.close();
 }
@@ -10448,7 +10452,7 @@ function renderClaude() {
   const d = claudeDatos();
   if (!d) { box.innerHTML = ''; return; }
   box.dataset.prompt = d.prompt;
-  const herr = ['analisis_por_fases', 'metricas_embudo', 'anuncios_que_venden', ...(d.tipo === 'lanzamientos' ? ['perfil_comprador', 'encuesta_para_copy', 'emails_lanzamiento', 'datos_informe', 'tareas_lanzamiento'] : []), 'marca_y_narrativa'];
+  const herr = ['analisis_por_fases', 'decisiones', 'metricas_embudo', 'anuncios_que_venden', ...(d.tipo === 'lanzamientos' ? ['perfil_comprador', 'encuesta_para_copy', 'emails_lanzamiento', 'datos_informe', 'tareas_lanzamiento'] : []), 'marca_y_narrativa'];
   box.innerHTML = `<section class="card cl-ia">
     <div class="cl-ia-cab"><span class="cl-ia-ico" aria-hidden="true">🧠</span><div><h3>Analizar con Claude ${esc(d.titulo)}</h3>
       <p class="muted">${esc(d.nota)}${d.compara.length ? `, comparado con ${esc(d.compara.join(' y '))}` : ''}: qué funciona, qué no, el cuello de botella, las páginas (visitas y mapa de calor), los anuncios que traen ventas reales y el avatar comprador. Te devuelve mejoras priorizadas, cada una con su dato.</p></div></div>
@@ -18607,6 +18611,14 @@ const fabrica = montarFabrica({ api, esc, notice, ls, puedeConfig, ctx: () => {
 } });
 const montaje = montarMontaje({ api, esc, cliente: () => state.cliente, clienteNombre: () => clienteNombre(), alCambiar: () => cargarMontajesSb({ forzar: true }) });
 $('#tb-email-diario').addEventListener('click', () => { const d = $('#email-diario-dialog'); d.showModal(); emailDiario.abrir(); });
+// ⚖️ Decisiones: una página más (como Membresía o Email diario).
+const decisiones = montarDecisiones({ api, esc, notice, ctx: () => ({
+  cliente: clienteNombre(),
+  embudos: embudos().map((e) => ({ id: e.id, nombre: e.nombre, tipo: e.tipo })),
+  lanzamientos: Object.entries(state.config?.launches || {}).map(([code, l]) => ({ code, name: l.name || code, embudo: embudoDeLanz(l) })),
+}) });
+$('#sb-decisiones').addEventListener('click', () => { const d = $('#decisiones-dialog'); d.showModal(); decisiones.abrir($('#dc-body')); if (esMovil()) abrirMenuMovil(false); });
+$('#dc-cerrar').addEventListener('click', () => $('#decisiones-dialog').close());
 $('#evg-cerrar').addEventListener('click', () => $('#email-diario-dialog').close());
 document.addEventListener('click', (e) => { if (e.target.closest('[data-abrir-productos]')) abrirProductosDlg(); });
 $('#btn-marca').addEventListener('click', () => {
