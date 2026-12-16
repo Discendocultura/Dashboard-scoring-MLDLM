@@ -132,7 +132,7 @@
     if (path === '/api/track' || path === '/api/visita' || payload.op === 'click') { try { var cm = cookiesMeta(); if (cm.fbp) payload.fbp = cm.fbp; if (cm.fbc) payload.fbc = cm.fbc; } catch (e) { /* sin cookies */ } }
     var body = JSON.stringify(payload);
     // text/plain evita la petición previa CORS; el servidor lo interpreta como JSON.
-    if ((path === '/api/track' || path === '/api/retencion' || path === '/api/visita' || payload.op === 'click' || payload.op === 'espera' || payload.op === 'visita') && navigator.sendBeacon && navigator.sendBeacon(API + conCliente(path), new Blob([body], { type: 'text/plain' }))) {
+    if ((path === '/api/track' || path === '/api/retencion' || path === '/api/visita' || payload.op === 'click' || payload.op === 'espera' || payload.op === 'visita' || payload.op === 'vista') && navigator.sendBeacon && navigator.sendBeacon(API + conCliente(path), new Blob([body], { type: 'text/plain' }))) {
       return Promise.resolve({ ok: true });
     }
     return fetch(API + conCliente(path), { method: 'POST', body: body, headers: { 'content-type': 'text/plain' }, keepalive: true })
@@ -2237,7 +2237,25 @@
     post('/api/visita', { launch: launch, cid: cid, pagina: pagina });
   }
 
+  // Métricas → Visitas: esta página la ha visto este navegador hoy (una vez al día por página: recargar no gasta otra
+  // petición). Id anónimo del navegador; si se sabe quién es, su id de GHL. No en vistas previas ni dentro de AlquimIA.
+  function vistaPagina() {
+    if (params.get('lsd_preview') || /^\/(index\.html)?$/.test(location.pathname) && location.origin === API) return;
+    var u = (location.hostname + location.pathname).toLowerCase().replace(/^www\./, '').replace(/\/+$/, '');
+    var hoy = new Date().toISOString().slice(0, 10);
+    var clave = 'lsd_pv_' + u;
+    if (store(clave) === hoy) return;
+    store(clave, hoy);
+    var w = identity() || {};
+    var g = function (k) { var v = params.get(k); return v && !/\{\{/.test(v) ? v.slice(0, 100) : ''; };
+    var ref = '';
+    try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) { ref = ''; }
+    var movil = window.matchMedia ? window.matchMedia('(max-width: 767px)').matches : window.innerWidth < 768;
+    post('/api/paginas', { op: 'vista', u: u, v: idVisitante(), cid: w.cid || undefined, s: g('utm_source'), m: g('utm_medium'), f: g('fbclid') || g('ad_id') ? 1 : 0, r: ref, d: movil ? 'm' : 'e' });
+  }
+
   function init() {
+    try { vistaPagina(); } catch (e) { /* sin almacenamiento: no se cuenta */ }
     // Plan B del directo (botón directo a Zoom pegado en la página de GHL): solo se ve si este script no carga
     // (p. ej. un bloqueo de red a Cloudflare). Si carga, se oculta y todo va como siempre.
     var respaldos = document.querySelectorAll('[data-lsd-respaldo]');
